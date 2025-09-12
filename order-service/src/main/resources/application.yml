@@ -1,0 +1,56 @@
+server:
+  port: 8083 # The internal port for the order-service
+
+spring:
+  application:
+    name: order-service # This name will be registered with Eureka Server
+
+  # --- Database Configuration for PostgreSQL ---
+  datasource:
+    url: jdbc:postgresql://postgres:5432/saga_order_db # Connects to the 'postgres' service container, port 5432, database 'saga_order_db'
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: update # 'update' is good for development (creates/updates schema). Use 'none' or 'validate' for production.
+    show-sql: true # Logs SQL queries to console (useful for debugging)
+    properties:
+      hibernate:
+        format_sql: true # Formats the logged SQL for readability
+
+  # --- Kafka Configuration ---
+  kafka:
+    bootstrap-servers: kafka:29092 # Points to the Kafka broker service within the Docker Compose network
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer # For sending your Event DTOs as JSON
+      retries: 3 # Retries sending on transient errors
+    consumer:
+      group-id: order_service_group # Unique consumer group ID for this service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer # For receiving JSON and deserializing to Event DTOs
+      properties:
+        # Crucial: Tells Spring's JsonDeserializer which packages are "trusted" for deserialization
+        # Must include the package where your common-libraries DTOs (events, requests) reside
+        spring.json.trusted.packages: "com.guneysaga.common.events,com.guneysaga.common.dtos"
+        # Optional: Provides a default type for deserialization if the Kafka message lacks type info headers
+        # Use this if you have multiple types on one topic and no TypeId headers, otherwise Spring figures it out
+        # spring.json.value.default.type: com.guneysaga.common.events.OrderCreatedEvent
+      auto-offset-reset: earliest # Specifies behavior when no consumer offset is found (start from beginning of topic)
+
+# --- Eureka Client Configuration ---
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://eureka-server:8761/eureka/ # Points to your Eureka Server service within Docker Compose
+
+# --- Spring Boot Actuator Configuration (for monitoring and health checks) ---
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus # Expose commonly used Actuator endpoints
+  # Optional: For development, you might disable security for actuator endpoints.
+  # WARNING: Do NOT do this in production without proper security measures!
+  security:
+    enabled: false

@@ -1,0 +1,22 @@
+server:
+  port: 8761 # Default port for Eureka Server
+
+spring:
+  application:
+    name: eureka-server # Name of this service, used for discovery
+
+eureka:
+  client:
+    registerWithEureka: false # This is the Eureka server, it doesn't register itself
+    fetchRegistry: false      # This is the Eureka server, it doesn't fetch registry from others
+    serviceUrl:
+      defaultZone: http://eureka-server:8761/eureka/ # Point to itself (for clustering later)
+  instance:
+    hostname: eureka-server # Important for Docker Compose networking
+
+# Actuator endpoints for health checks
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info # Expose health and info endpoints

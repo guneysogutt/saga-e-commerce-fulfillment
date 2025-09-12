@@ -1,0 +1,62 @@
+server:
+  port: 8081 # The port where the API Gateway will listen for external requests
+
+spring:
+  application:
+    name: api-gateway # Name of this service, registers with Eureka
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true # Enables the DiscoveryClient Route Definition Locator
+          lower-case-service-id: true # Converts service IDs to lowercase for routing, common practice
+      routes:
+        # Example Route for Order Service
+        # Routes requests from /api/orders/** to the 'order-service' discovered via Eureka
+        - id: order-service-route
+          uri: lb://order-service # 'lb://' for load balancing via Eureka DiscoveryClient
+          predicates:
+            - Path=/api/orders/** # Matches any path starting with /api/orders/
+          filters:
+            - RewritePath=/api/(?<segment>.*), /${segment} # Rewrites /api/orders/xyz to /orders/xyz for the backend service
+          # Note: The RewritePath is important if your backend services don't expect the /api prefix.
+          # If your order-service's endpoint is /orders, then /api/orders maps correctly.
+
+        # Example Route for Payment Service
+        - id: payment-service-route
+          uri: lb://payment-service
+          predicates:
+            - Path=/api/payments/**
+          filters:
+            - RewritePath=/api/(?<segment>.*), /${segment}
+
+        # Example Route for Inventory Service
+        - id: inventory-service-route
+          uri: lb://inventory-service
+          predicates:
+            - Path=/api/inventory/**
+          filters:
+            - RewritePath=/api/(?<segment>.*), /${segment}
+
+        # Example Route for Shipping Service
+        - id: shipping-service-route
+          uri: lb://shipping-service
+          predicates:
+            - Path=/api/shipping/**
+          filters:
+            - RewritePath=/api/(?<segment>.*), /${segment}
+
+  # Eureka Client Configuration (to connect to Eureka Server)
+  eureka:
+    client:
+      serviceUrl:
+        defaultZone: http://eureka-server:8761/eureka/ # Address of your Eureka Server container
+
+# Actuator endpoints for health checks and monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,routes # Expose routes endpoint to see active routes
+  security:
+    enabled: false # WARNING: DO NOT use in production without proper security!

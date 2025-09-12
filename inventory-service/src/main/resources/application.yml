@@ -1,0 +1,41 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: inventory-service # This name will be registered with Eureka Server
+  datasource:
+    url: jdbc:postgresql://postgres:5432/saga_inventory_db
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+  # --- Kafka Configuration ---
+  kafka:
+    bootstrap-servers: kafka:29092 # Points to the Kafka broker service within the Docker Compose network
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer # For sending your Event DTOs as JSON
+      retries: 3 # Retries sending on transient errors
+    consumer:
+      group-id: inventory_service_group # Unique consumer group ID for this service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer # For receiving JSON and deserializing to Event DTOs
+      properties:
+        # Crucial: Tells Spring's JsonDeserializer which packages are "trusted" for deserialization
+        # Must include the package where your common-libraries DTOs (events, requests) reside
+        spring.json.trusted.packages: "com.guneysaga.common.events,com.guneysaga.common.dtos"
+        # Optional: Provides a default type for deserialization if the Kafka message lacks type info headers
+        # Use this if you have multiple types on one topic and no TypeId headers, otherwise Spring figures it out
+        # spring.json.value.default.type: com.guneysaga.common.events.OrderCreatedEvent
+      auto-offset-reset: earliest # Specifies behavior when no consumer offset is found (start from beginning of topic)
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://eureka-server:8761/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
