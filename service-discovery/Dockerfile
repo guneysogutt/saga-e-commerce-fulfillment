@@ -1,7 +1,7 @@
 # Use a slim OpenJDK image compatible with Java 21
 FROM openjdk:21-jdk-slim
 
-RUN apt-get update && apt-get install -y net-tools
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
 
 # Set the working directory inside the container
 WORKDIR /app
